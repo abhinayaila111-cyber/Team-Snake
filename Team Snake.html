@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoVerse - AI-Powered Audiobook Creator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .voice-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .typewriter {
+            overflow: hidden;
+            border-right: .15em solid #4ecdc4;
+            white-space: nowrap;
+            animation: typing 3.5s steps(40, end), blink-caret .75s step-end infinite;
+        }
+        
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #4ecdc4 }
+        }
+        
+        .audio-visualizer {
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .audio-bar {
+            position: absolute;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(to top, #4ecdc4, #45b7d1);
+            border-radius: 2px 2px 0 0;
+            transition: height 0.1s ease;
+        }
+        
+        .playing .play-icon {
+            animation: pulse 1s infinite;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, #4ecdc4, #45b7d1);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="container mx-auto max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-5xl font-bold text-white mb-4">Echo<span class="gradient-text">Verse</span></h1>
+            <p class="text-xl text-white/90">Transform your ideas into captivating audiobooks with AI-powered narration</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="glass-effect rounded-2xl shadow-2xl p-8 mb-8">
+            <!-- Input Section -->
+            <div class="mb-8">
+                <label class="block text-white text-lg font-medium mb-4">
+                    <i class="fas fa-pen-fancy mr-2"></i>Enter Your Story Idea
+                </label>
+                <textarea 
+                    id="inputText" 
+                    placeholder="Once upon a time in a galaxy far, far away..." 
+                    class="w-full p-4 rounded-xl bg-white/90 border border-white/20 focus:ring-2 focus:ring-blue-300 focus:border-transparent resize-none h-32"
+                ></textarea>
+            </div>
+
+            <!-- Voice Selection -->
+            <div class="mb-8">
+                <label class="block text-white text-lg font-medium mb-4">
+                    <i class="fas fa-microphone-alt mr-2"></i>Choose Narrator Voice
+                </label>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="voiceOptions">
+                    <!-- Voice options will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Audio Controls -->
+            <div class="mb-8 hidden" id="audioControls">
+                <label class="block text-white text-lg font-medium mb-4">
+                    <i class="fas fa-volume-up mr-2"></i>Audio Settings
+                </label>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-white/80 text-sm mb-2">Volume</label>
+                        <input type="range" id="volumeControl" min="0" max="1" step="0.1" value="1" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-white/80 text-sm mb-2">Speed</label>
+                        <input type="range" id="speedControl" min="0.5" max="2" step="0.1" value="1" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex flex-col sm:flex-row gap-4 mb-8">
+                <button 
+                    id="generateBtn" 
+                    class="flex-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white py-4 px-6 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-300 flex items-center justify-center"
+                >
+                    <i class="fas fa-wand-magic-sparkles mr-2"></i>Generate Audiobook
+                </button>
+                <button 
+                    id="playBtn" 
+                    disabled
+                    class="flex-1 bg-gradient-to-r from-green-500 to-teal-600 text-white py-4 px-6 rounded-xl font-semibold hover:from-green-600 hover:to-teal-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center play-icon"
+                >
+                    <i class="fas fa-play mr-2"></i>Play Audio
+                </button>
+            </div>
+
+            <!-- Audio Visualizer -->
+            <div class="audio-visualizer mb-6 hidden" id="audioVisualizer">
+                <!-- Audio bars will be generated by JavaScript -->
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar mb-6 hidden" id="progressContainer">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loading" class="hidden text-center py-8">
+                <div class="inline-flex items-center">
+                    <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mr-3"></div>
+                    <span class="text-white text-lg">Crafting your audiobook masterpiece...</span>
+                </div>
+            </div>
+
+            <!-- Elaborated Text Output -->
+            <div id="outputSection" class="hidden">
+                <h3 class="text-white text-xl font-semibold mb-4">
+                    <i class="fas fa-scroll mr-2"></i>Enhanced Story
+                </h3>
+                <div class="bg-white/10 rounded-xl p-6 border border-white/20">
+                    <p id="elaboratedText" class="text-white/90 leading-relaxed"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="glass-effect rounded-xl p-6 text-center">
+                <div class="text-3xl text-white mb-4"><i class="fas fa-brain"></i></div>
+                <h3 class="text-white font-semibold mb-2">AI-Powered Elaboration</h3>
+                <p class="text-white/80">Transform simple ideas into rich, detailed narratives</p>
+            </div>
+            <div class="glass-effect rounded-xl p-6 text-center">
+                <div class="text-3xl text-white mb-4"><i class="fas fa-voice-over"></i></div>
+                <h3 class="text-white font-semibold mb-2">Custom Voices</h3>
+                <p class="text-white/80">Choose from multiple natural-sounding narrators</p>
+            </div>
+            <div class="glass-effect rounded-xl p-6 text-center">
+                <div class="text-3xl text-white mb-4"><i class="fas fa-magic"></i></div>
+                <h3 class="text-white font-semibold mb-2">Instant Creation</h3>
+                <p class="text-white/80">Generate professional audiobooks in seconds</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center text-white/70">
+            <p>Powered by advanced AI narration technology | EchoVerse © 2024</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputText = document.getElementById('inputText');
+            const generateBtn = document.getElementById('generateBtn');
+            const playBtn = document.getElementById('playBtn');
+            const loading = document.getElementById('loading');
+            const outputSection = document.getElementById('outputSection');
+            const elaboratedText = document.getElementById('elaboratedText');
+            const voiceOptions = document.getElementById('voiceOptions');
+            const audioControls = document.getElementById('audioControls');
+            const audioVisualizer = document.getElementById('audioVisualizer');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const volumeControl = document.getElementById('volumeControl');
+            const speedControl = document.getElementById('speedControl');
+            
+            let selectedVoice = null;
+            let synthesizedText = '';
+            let speech = null;
+            let isPlaying = false;
+            let audioBars = [];
+            let visualizerInterval = null;
+
+            // Available voices (simulated - in real implementation, use speechSynthesis.getVoices())
+            const voices = [
+                { name: 'Alex', lang: 'en-US', gender: 'male', description: 'Deep, authoritative narrator', rate: 0.9, pitch: 0.8 },
+                { name: 'Samantha', lang: 'en-US', gender: 'female', description: 'Warm, engaging storyteller', rate: 1.0, pitch: 1.1 },
+                { name: 'Daniel', lang: 'en-GB', gender: 'male', description: 'British classic narrator', rate: 0.95, pitch: 0.9 },
+                { name: 'Fiona', lang: 'en-SC', gender: 'female', description: 'Soft, melodic voice', rate: 1.1, pitch: 1.2 }
+            ];
+
+            // Create audio visualizer bars
+            function createVisualizer() {
+                audioVisualizer.innerHTML = '';
+                audioBars = [];
+                for (let i = 0; i < 32; i++) {
+                    const bar = document.createElement('div');
+                    bar.className = 'audio-bar';
+                    bar.style.left = (i * 12) + 'px';
+                    bar.style.height = '2px';
+                    audioVisualizer.appendChild(bar);
+                    audioBars.push(bar);
+                }
+            }
+
+            // Update visualizer animation
+            function updateVisualizer() {
+                audioBars.forEach((bar, index) => {
+                    const height = 2 + Math.random() * 50 * (isPlaying ? 1 : 0.2);
+                    bar.style.height = height + 'px';
+                    // Add some color variation
+                    const hue = 180 + Math.sin(Date.now() / 1000 + index * 0.2) * 30;
+                    bar.style.background = linear-gradient(to top, hsl(${hue}, 70%, 60%), hsl(${hue + 20}, 80%, 70%));
+                });
+            }
+
+            // Populate voice options
+            voices.forEach((voice, index) => {
+                const voiceCard = document.createElement('div');
+                voiceCard.className = voice-option glass-effect p-4 rounded-xl cursor-pointer transition-all duration-300 ${index === 0 ? 'border-2 border-blue-400' : ''};
+                voiceCard.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center mr-3">
+                            <i class="fas fa-user text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-semibold">${voice.name}</h4>
+                            <p class="text-white/70 text-sm">${voice.description}</p>
+                        </div>
+                    </div>
+                `;
+                voiceCard.addEventListener('click', () => {
+                    document.querySelectorAll('.voice-option').forEach(card => {
+                        card.classList.remove('border-2', 'border-blue-400');
+                    });
+                    voiceCard.classList.add('border-2', 'border-blue-400');
+                    selectedVoice = voice;
+                });
+                voiceOptions.appendChild(voiceCard);
+            });
+
+            // Set default voice
+            selectedVoice = voices[0];
+            createVisualizer();
+
+            // AI Text Elaboration Function (simulated)
+            function elaborateText(text) {
+                // This is a simulation - in a real implementation, this would call an AI API
+                const elaborations = [
+                    "In a world where imagination knows no bounds, ",
+                    "Amidst the tapestry of countless possibilities, ",
+                    "Within the realm of endless wonder and mystery, ",
+                    "Beneath the canopy of stars that tell ancient stories, "
+                ];
+                
+                const enhancements = [
+                    "the story unfolds with breathtaking beauty and profound meaning. ",
+                    "each moment is woven with threads of magic and destiny. ",
+                    "every character carries the weight of legends yet untold. ",
+                    "the narrative dances between reality and dreams. "
+                ];
+                
+                const randomElaboration = elaborations[Math.floor(Math.random() * elaborations.length)];
+                const randomEnhancement = enhancements[Math.floor(Math.random() * enhancements.length)];
+                
+                return randomElaboration + text + ". " + randomEnhancement + 
+                       "The air seems to shimmer with possibility as this tale takes shape, " +
+                       "inviting listeners on a journey through landscapes of imagination " +
+                       "where every word paints vivid pictures in the mind's eye.";
+            }
+
+            // Generate audiobook
+            generateBtn.addEventListener('click', async () => {
+                const text = inputText.value.trim();
+                if (!text) {
+                    alert('Please enter some text to create your audiobook');
+                    return;
+                }
+
+                // Show loading
+                loading.classList.remove('hidden');
+                outputSection.classList.add('hidden');
+                playBtn.disabled = true;
+                audioControls.classList.add('hidden');
+                audioVisualizer.classList.add('hidden');
+                progressContainer.classList.add('hidden');
+
+                // Simulate AI processing delay
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                // Elaborate text
+                synthesizedText = elaborateText(text);
+                elaboratedText.textContent = synthesizedText;
+
+                // Hide loading, show output and controls
+                loading.classList.add('hidden');
+                outputSection.classList.remove('hidden');
+                audioControls.classList.remove('hidden');
+                audioVisualizer.classList.remove('hidden');
+                progressContainer.classList.remove('hidden');
+                playBtn.disabled = false;
+
+                // Animate text appearance
+                elaboratedText.classList.add('typewriter');
+                setTimeout(() => {
+                    elaboratedText.classList.remove('typewriter');
+                }, 4000);
+            });
+
+            // Play audio through laptop speakers
+            playBtn.addEventListener('click', () => {
+                if (!synthesizedText) return;
+
+                if (isPlaying) {
+                    // Pause audio
+                    speechSynthesis.pause();
+                    playBtn.innerHTML = '<i class="fas fa-play mr-2"></i>Resume Audio';
+                    playBtn.classList.remove('bg-gradient-to-r', 'from-yellow-500', 'to-orange-600');
+                    playBtn.classList.add('bg-gradient-to-r', 'from-green-500', 'to-teal-600');
+                    isPlaying = false;
+                    playBtn.classList.remove('playing');
+                    return;
+                }
+
+                if (speechSynthesis.paused) {
+                    // Resume audio
+                    speechSynthesis.resume();
+                    playBtn.innerHTML = '<i class="fas fa-pause mr-2"></i>Pause Audio';
+                    playBtn.classList.remove('bg-gradient-to-r', 'from-green-500', 'to-teal-600');
+                    playBtn.classList.add('bg-gradient-to-r', 'from-yellow-500', 'to-orange-600');
+                    isPlaying = true;
+                    playBtn.classList.add('playing');
+                    return;
+                }
+
+                // Stop any ongoing speech
+                if (speechSynthesis.speaking) {
+                    speechSynthesis.cancel();
+                }
+
+                // Create speech synthesis utterance
+                const utterance = new SpeechSynthesisUtterance(synthesizedText);
+                
+                // Configure voice settings based on selection
+                utterance.rate = parseFloat(speedControl.value);
+                utterance.pitch = selectedVoice.pitch;
+                utterance.volume = parseFloat(volumeControl.value);
+
+                // Update button state
+                playBtn.innerHTML = '<i class="fas fa-pause mr-2"></i>Pause Audio';
+                playBtn.classList.remove('bg-gradient-to-r', 'from-green-500', 'to-teal-600');
+                playBtn.classList.add('bg-gradient-to-r', 'from-yellow-500', 'to-orange-600');
+                isPlaying = true;
+                playBtn.classList.add('playing');
+
+                // Start visualizer animation
+                if (!visualizerInterval) {
+                    visualizerInterval = setInterval(updateVisualizer, 100);
+                }
+
+                // Update progress bar
+                let startTime = Date.now();
+                const estimatedDuration = synthesizedText.length * 70; // Rough estimate: 70ms per character
+                
+                const progressInterval = setInterval(() => {
+                    if (!isPlaying) {
+                        clearInterval(progressInterval);
+                        return;
+                    }
+                    
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min((elapsed / estimatedDuration) * 100, 100);
+                    progressFill.style.width = progress + '%';
+                }, 100);
+
+                utterance.onend = function() {
+                    clearInterval(progressInterval);
+                    playBtn.innerHTML = '<i class="fas fa-play mr-2"></i>Play Audi
